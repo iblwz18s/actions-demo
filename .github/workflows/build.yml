@@ -1,0 +1,41 @@
+name: Build on Windows, macOS and Linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test the app
+        run: python hello.py
+
+      - name: Build executable
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          pyinstaller --onefile --name actions-demo hello.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: actions-demo-${{ matrix.os }}
+          path: dist/actions-demo*
+          if-no-files-found: error
